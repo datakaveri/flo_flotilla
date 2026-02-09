@@ -14,6 +14,9 @@ class Monitor:
         self.pid: int = pid
         self.logger = FedLogger(id=self.id, loggername="CLIENT_UTIL_MONITOR")
         self.nvidia_smi_available = self.is_nvidia_smi_available()
+        self.start_time = time()
+        self.min_ram = float('inf')
+        self.max_ram = 0
         self.monitor_process = Process(target=self.monitor_all)
         self.monitor_process.start()
 
@@ -85,6 +88,7 @@ class Monitor:
         while psutil.pid_exists(self.pid):
             if not process:
                 break
+            memory_rss = 0
             try:
                 cpu_perc = process.cpu_percent(interval=1)
                 monitor_time = time()
@@ -141,3 +145,20 @@ class Monitor:
                 )
                 self.logger.info("TOTAL_DISK_IO", f"{d_w},{d_r}")
                 self.logger.info("MONITOR_TIME", time() - monitor_time)
+
+                # Update Min/Max RAM (using Physical Memory RSS in MB)
+                current_ram_mb = memory_rss / (1024 * 1024)
+                if current_ram_mb < self.min_ram:
+                    self.min_ram = current_ram_mb
+                if current_ram_mb > self.max_ram:
+                    self.max_ram = current_ram_mb
+
+        # Summary after the process finishes
+        total_time = time() - self.start_time
+        self.logger.info("MONITOR_SUMMARY", f"Total Time: {total_time:.2f}s, Min RAM: {self.min_ram:.2f}MB, Max RAM: {self.max_ram:.2f}MB")
+        print(f"\n{'='*60}")
+        print(f"MONITORING SUMMARY FOR PID {self.pid}")
+        print(f"Total Execution Time: {total_time:.2f} seconds")
+        print(f"Minimum RAM Usage:    {self.min_ram:.2f} MB")
+        print(f"Maximum RAM Usage:    {self.max_ram:.2f} MB")
+        print(f"{'='*60}\n")

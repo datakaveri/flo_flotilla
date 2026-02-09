@@ -25,7 +25,7 @@ server_training_config:
   model_dir: ../models/AlexNet_MNIST
   validation_dataset: MNIST_IID
   global_model_validation_batch_size: 100
-  num_training_rounds: 100
+  num_training_rounds: 1
 
 client_training_config:
   model_id: AlexNet_class
